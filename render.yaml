@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: pair-and-path
+    runtime: docker
+    plan: starter          # a persistent disk needs a paid plan
+    disk:
+      name: uploads
+      mountPath: /var/www/html/uploads
+      sizeGB: 1
+    envVars:
+      - key: DB_HOST
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false
+      - key: DB_NAME
+        value: wandercamp
+      - key: DB_PORT
+        value: "3306"
