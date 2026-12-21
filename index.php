@@ -235,6 +235,26 @@
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
   </style>
+  <style>
+    /* Phone and tablet menu */
+    @media (max-width: 960px) {
+      #main-header { --h-fg: var(--ink); background: #fff !important; box-shadow: 0 1px 0 var(--line); flex-wrap: wrap; align-content: flex-start; justify-content: space-between; gap: 0; padding: .6rem 1rem; max-height: 100dvh; overflow-y: auto; }
+      #main-header .logo { order: 1; min-height: 56px; }
+      #main-header .logo-mark { height: 46px; }
+      #main-header .logo-text { font-size: 1.8rem; }
+      #main-header .menu-toggle { order: 2; display: flex; width: 48px; height: 48px; }
+      #main-header nav, #main-header .header-actions { display: none; flex: 0 0 100%; background: #fff !important; }
+      #main-header.menu-open nav { display: block; order: 3; border-top: 1px solid var(--line); margin-top: .6rem; }
+      #main-header.menu-open .header-actions { display: flex; order: 4; flex-wrap: wrap; justify-content: center; gap: .7rem; padding: 1rem 0 .6rem; }
+      #main-header nav ul { flex-direction: column; gap: 0; padding: 0; }
+      #main-header nav a { display: block; padding: .9rem .25rem; font-size: 1rem; color: var(--ink); opacity: 1; border-bottom: 1px solid var(--line); }
+      #main-header nav a.active { color: var(--moss); font-weight: 700; }
+      #main-header .header-user { flex: 0 0 100%; order: -1; text-align: center; color: var(--muted); opacity: 1; }
+      #main-header .header-actions a { flex: 1; min-height: 46px; color: var(--forest); }
+      #main-header .header-actions .btn-login:hover { background: transparent; color: var(--forest); }
+      .hero { padding-top: 7rem; }
+    }
+  </style>
 </head>
 <body data-logged="<?php echo isset($_SESSION['user']) ? 'true' : 'false'; ?>">
 
