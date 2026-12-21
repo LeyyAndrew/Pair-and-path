@@ -293,26 +293,71 @@
     }
   </style>
 
-  <!-- Phone menu: a separate full-screen panel -->
+  <!-- Phone menu: a separate full-screen panel, matched to the main design -->
   <style>
     #pp-btn, #pp-menu { display: none; }
     @media (max-width: 960px) {
       #main-header, #main-header.scrolled, #main-header.menu-open { background: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; max-height: none !important; overflow: visible !important; flex-wrap: nowrap !important; transition: none !important; }
       #main-header > nav, #main-header > .header-actions, #main-header > .menu-toggle { display: none !important; }
-      #pp-btn { display: block; order: 5; border: 0; border-radius: 999px; padding: .7rem 1.2rem; background: #27476e; color: #fff; font: 700 .95rem var(--body); }
-      #pp-menu.open { display: flex; flex-direction: column; gap: .7rem; position: fixed; inset: 0; z-index: 100000; overflow-y: auto; background: #fff6e9; padding: 1rem 1.25rem 2.5rem; }
-      #pp-menu .pp-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; font: 500 1.6rem var(--display); color: #27476e; }
-      #pp-menu a, #pp-close { display: block; text-decoration: none; border: 0; border-radius: 14px; font: 700 1.05rem var(--body); }
-      #pp-close { padding: .7rem 1.2rem; background: #27476e; color: #fff; font-size: .95rem; }
-      #pp-menu .pp-link { padding: 1rem 1.2rem; background: #fff; color: #1d2038; border-left: 8px solid #f28a4b; }
-      #pp-menu .pp-link:nth-of-type(2) { border-left-color: #3b8ec2; }
-      #pp-menu .pp-link:nth-of-type(3) { border-left-color: #c85a7c; }
-      #pp-menu .pp-link:nth-of-type(4) { border-left-color: #e3a83b; }
-      #pp-menu .pp-user { margin-top: .8rem; text-align: center; color: #3f4a52; }
-      #pp-menu .pp-act { padding: 1rem; text-align: center; background: #27476e; color: #fff; }
-      #pp-menu .pp-out { background: #b4531f; }
+
+      /* Header trigger */
+      #pp-btn { display: inline-flex; align-items: center; gap: .6rem; order: 5; border: 0; border-radius: 999px; padding: .7rem 1.15rem .7rem 1rem; background: var(--forest); color: #fff; font: 600 .9rem var(--body); cursor: pointer; }
+      #pp-btn .pp-bars { display: grid; gap: 4px; }
+      #pp-btn .pp-bars i { display: block; width: 16px; height: 2px; border-radius: 2px; background: var(--gold); }
+      #pp-btn .pp-bars i:last-child { width: 10px; }
+
+      /* Panel */
+      #pp-menu.open {
+        display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 100000; overflow-y: auto;
+        color: #fff; background:
+          radial-gradient(120% 60% at 100% 0%, rgba(227,168,59,.16), transparent 60%),
+          radial-gradient(90% 50% at 0% 100%, rgba(45,91,76,.9), transparent 70%),
+          var(--forest);
+        padding: max(1rem, env(safe-area-inset-top)) 1.5rem max(1.75rem, env(safe-area-inset-bottom));
+        animation: ppIn .28s ease both;
+      }
+      #pp-menu .pp-top { display: flex; justify-content: space-between; align-items: center; min-height: 56px; margin-bottom: 1.25rem; }
+      #pp-menu .pp-logo { display: flex; align-items: center; gap: .55rem; text-decoration: none; color: #fff; }
+      #pp-menu .pp-mark { height: 42px; width: auto; color: #fff; overflow: visible; }
+      #pp-menu .pp-logo-text { font: 400 1.8rem/1 'Great Vibes', var(--display); }
+      #pp-menu .pp-logo-text em { font-style: normal; color: var(--gold); }
+      #pp-close { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #fff; cursor: pointer; transition: background .2s, color .2s; }
+      #pp-close:active { background: #fff; color: var(--forest); }
+
+      #pp-menu .pp-label { font: 600 .72rem var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--gold); margin-bottom: .35rem; }
+      #pp-menu .pp-links { display: flex; flex-direction: column; }
+      #pp-menu .pp-link {
+        display: flex; align-items: center; gap: 1rem; text-decoration: none; color: #fff;
+        padding: 1.05rem .1rem; border-bottom: 1px solid rgba(255,255,255,.12);
+        font: 500 1.75rem/1.15 var(--display); letter-spacing: -.01em;
+        animation: ppUp .45s ease both;
+      }
+      #pp-menu .pp-link:nth-child(1) { animation-delay: .04s; }
+      #pp-menu .pp-link:nth-child(2) { animation-delay: .09s; }
+      #pp-menu .pp-link:nth-child(3) { animation-delay: .14s; }
+      #pp-menu .pp-link:nth-child(4) { animation-delay: .19s; }
+      #pp-menu .pp-link small { font: 600 .75rem var(--body); letter-spacing: .08em; color: var(--gold); min-width: 1.6rem; }
+      #pp-menu .pp-link svg { margin-left: auto; width: 20px; height: 20px; color: rgba(255,255,255,.45); transition: transform .2s, color .2s; }
+      #pp-menu .pp-link:active { color: var(--gold); }
+      #pp-menu .pp-link:active svg { transform: translateX(4px); color: var(--gold); }
+
+      /* Account area */
+      #pp-menu .pp-foot { margin-top: auto; padding-top: 2rem; display: grid; gap: .7rem; }
+      #pp-menu .pp-user { display: flex; align-items: center; gap: .75rem; margin-bottom: .4rem; padding: .7rem .85rem; border-radius: var(--radius); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); color: rgba(255,255,255,.75); font-size: .85rem; line-height: 1.3; }
+      #pp-menu .pp-user b { display: block; color: #fff; font-weight: 600; font-size: .95rem; overflow-wrap: anywhere; }
+      #pp-menu .pp-avatar { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gold); color: var(--forest); font: 600 1.1rem var(--display); }
+      #pp-menu .pp-act { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 52px; padding: .85rem 1.5rem; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.45); background: rgba(255,255,255,.06); color: #fff; text-decoration: none; font: 600 .98rem var(--body); transition: background .2s, color .2s; }
+      #pp-menu .pp-act:active { background: #fff; color: var(--forest); }
+      #pp-menu .pp-primary { background: var(--gold); border-color: var(--gold); color: var(--forest); }
+      #pp-menu .pp-primary:active { background: #efba57; border-color: #efba57; color: var(--forest); }
+      #pp-menu .pp-out { border-color: transparent; background: transparent; color: rgba(255,255,255,.7); font-weight: 500; min-height: 46px; }
+      #pp-menu .pp-out:active { background: rgba(255,255,255,.1); color: #fff; }
+
       body.pp-lock { overflow: hidden; }
     }
+    @keyframes ppIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes ppUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { #pp-menu.open, #pp-menu .pp-link { animation: none !important; } }
   </style>
 </head>
 <body data-logged="<?php echo isset($_SESSION['user']) ? 'true' : 'false'; ?>">
@@ -355,27 +400,43 @@
     <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">
       <span></span><span></span><span></span>
     </button>
-    <button type="button" id="pp-btn">Menu</button>
+    <button type="button" id="pp-btn" aria-haspopup="dialog"><span class="pp-bars" aria-hidden="true"><i></i><i></i></span>Menu</button>
   </header>
-  <div id="pp-menu" role="dialog" aria-label="Menu">
-    <div class="pp-top"><span>Menu</span><button type="button" id="pp-close">Close</button></div>
-    <a class="pp-link" href="#home">Home</a>
-    <a class="pp-link" href="#blog">Trail Log</a>
-    <a class="pp-link" href="#about">About Us</a>
-    <a class="pp-link" href="#contact">Write to Us</a>
-    <?php if (isset($_SESSION['user'])): ?>
-      <p class="pp-user">Logged in as <strong><?= htmlspecialchars($_SESSION['user']) ?></strong></p>
-      <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
-        <a class="pp-act" href="admin.php">Admin</a>
+  <div id="pp-menu" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="pp-top">
+      <a class="pp-logo" href="#home" aria-label="Pair and Path home">
+        <svg class="pp-mark" viewBox="22 34 212 194" aria-hidden="true" focusable="false"><path d="M157.84 219.76Q156.24 219.76 155.76 219.2Q155.28 218.64 155.28 218.0Q158.16 217.52 160.88 213.76Q163.6 210.0 163.6 205.04Q163.6 197.2 158.48000000000002 189.92Q153.36 182.64 144.08 176.56Q134.8 170.48 122.4 166.07999999999998Q110.0 161.68 95.28 159.6Q89.84 167.28 83.04 173.76Q76.24000000000001 180.24 68.0 184.16000000000003Q59.760000000000005 188.08 50.16 188.08Q40.08 188.08 34.8 183.44Q29.52 178.8 29.52 172.72Q29.52 167.12 34.08 161.44Q38.64 155.76 48.0 152.0Q57.36 148.24 71.75999999999999 148.24Q82.80000000000001 148.24 94.16 150.16Q98.16 143.12 101.36 136.07999999999998Q104.56 129.04 106.96000000000001 122.8Q91.12 122.16 82.0 117.92Q72.88 113.68 69.03999999999999 107.28Q65.2 100.88 65.2 94.16Q65.2 85.67999999999999 70.32 78.08Q75.44 70.48 84.24 65.68Q93.03999999999999 60.879999999999995 103.92 60.879999999999995Q105.2 60.879999999999995 105.52000000000001 61.839999999999996Q105.84 62.8 105.84 63.44Q99.76 63.44 94.08000000000001 66.16Q88.4 68.88 83.92 73.44Q79.44 78.0 76.8 83.6Q74.16 89.2 74.16 95.12Q74.16 100.88 77.2 106.4Q80.24000000000001 111.92 87.60000000000001 115.6Q94.96000000000001 119.28 108.24 119.6Q109.68 115.92 110.72 112.80000000000001Q111.76 109.68 112.56 107.44Q116.4 95.92 120.80000000000001 84.56Q125.2 73.2 130.88 63.92Q136.56 54.64 144.4 49.04Q152.24 43.44 163.12 43.44Q170.16 43.44 174.07999999999998 47.44Q178.0 51.44 178.0 58.480000000000004Q178.0 65.36 174.8 73.6Q171.6 81.84 165.84 90.0Q160.08 98.16 152.24 105.2Q144.4 112.24000000000001 135.12 116.88Q125.84 121.52 115.60000000000001 122.64Q113.2 127.75999999999999 109.52000000000001 135.51999999999998Q105.84 143.28 100.72 151.44Q114.64 154.64 127.03999999999999 160.07999999999998Q139.44 165.52 148.95999999999998 172.48000000000002Q158.48 179.44 163.92000000000002 187.36Q169.36 195.28 169.36 203.12Q169.36 210.16 165.84 214.95999999999998Q162.32 219.76 157.84 219.76ZM163.12 51.599999999999994Q156.24 51.599999999999994 150.16 57.599999999999994Q144.07999999999998 63.599999999999994 138.56 73.44Q133.04000000000002 83.28 127.76000000000002 95.28Q122.48 107.28 117.2 119.12Q126.64 117.84 134.8 113.36Q142.96 108.88 149.68 102.4Q156.4 95.92 161.2 88.56Q166.0 81.2 168.56 74.08Q171.12 66.96 171.12 61.36Q171.12 56.879999999999995 169.2 54.239999999999995Q167.28 51.599999999999994 163.12 51.599999999999994ZM33.52 174.96Q33.52 178.96 37.84 181.92000000000002Q42.16 184.88 50.16 184.88Q62.0 184.88 71.6 177.28Q81.2 169.68 88.72 158.8Q80.24000000000001 158.0 71.75999999999999 158.0Q58.64 158.0 50.16 160.64Q41.68 163.28 37.6 167.2Q33.52 171.12 33.52 174.96Z" fill="currentColor"/><path d="M205.84 219.76Q204.24 219.76 203.76 219.2Q203.28 218.64 203.28 218.0Q206.16 217.52 208.88 213.76Q211.6 210.0 211.6 205.04Q211.6 197.2 206.48000000000002 189.92Q201.36 182.64 192.08 176.56Q182.8 170.48 170.4 166.07999999999998Q158.0 161.68 143.28 159.6Q137.84 167.28 131.04000000000002 173.76Q124.24000000000001 180.24 116.0 184.16000000000003Q107.76 188.08 98.16 188.08Q88.08 188.08 82.8 183.44Q77.52 178.8 77.52 172.72Q77.52 167.12 82.08 161.44Q86.64 155.76 96.0 152.0Q105.36 148.24 119.75999999999999 148.24Q130.8 148.24 142.16 150.16Q146.16 143.12 149.36 136.07999999999998Q152.56 129.04 154.96 122.8Q139.12 122.16 130.0 117.92Q120.88 113.68 117.03999999999999 107.28Q113.2 100.88 113.2 94.16Q113.2 85.67999999999999 118.32 78.08Q123.44 70.48 132.24 65.68Q141.04 60.879999999999995 151.92000000000002 60.879999999999995Q153.2 60.879999999999995 153.51999999999998 61.839999999999996Q153.84 62.8 153.84 63.44Q147.76 63.44 142.07999999999998 66.16Q136.4 68.88 131.92000000000002 73.44Q127.44 78.0 124.8 83.6Q122.16 89.2 122.16 95.12Q122.16 100.88 125.2 106.4Q128.24 111.92 135.60000000000002 115.6Q142.96 119.28 156.24 119.6Q157.68 115.92 158.72 112.80000000000001Q159.76 109.68 160.56 107.44Q164.4 95.92 168.8 84.56Q173.2 73.2 178.88 63.92Q184.56 54.64 192.4 49.04Q200.24 43.44 211.12 43.44Q218.16 43.44 222.07999999999998 47.44Q226.0 51.44 226.0 58.480000000000004Q226.0 65.36 222.8 73.6Q219.6 81.84 213.84 90.0Q208.08 98.16 200.24 105.2Q192.4 112.24000000000001 183.12 116.88Q173.84 121.52 163.60000000000002 122.64Q161.2 127.75999999999999 157.51999999999998 135.51999999999998Q153.84 143.28 148.72 151.44Q162.64 154.64 175.04 160.07999999999998Q187.44 165.52 196.95999999999998 172.48000000000002Q206.48 179.44 211.92000000000002 187.36Q217.36 195.28 217.36 203.12Q217.36 210.16 213.84 214.95999999999998Q210.32 219.76 205.84 219.76ZM211.12 51.599999999999994Q204.24 51.599999999999994 198.16 57.599999999999994Q192.07999999999998 63.599999999999994 186.56 73.44Q181.04000000000002 83.28 175.76000000000002 95.28Q170.48000000000002 107.28 165.2 119.12Q174.64 117.84 182.8 113.36Q190.96 108.88 197.68 102.4Q204.4 95.92 209.2 88.56Q214.0 81.2 216.56 74.08Q219.12 66.96 219.12 61.36Q219.12 56.879999999999995 217.2 54.239999999999995Q215.28 51.599999999999994 211.12 51.599999999999994ZM81.52 174.96Q81.52 178.96 85.84 181.92000000000002Q90.16 184.88 98.16 184.88Q110.0 184.88 119.6 177.28Q129.2 169.68 136.72 158.8Q128.24 158.0 119.75999999999999 158.0Q106.64 158.0 98.16 160.64Q89.68 163.28 85.6 167.2Q81.52 171.12 81.52 174.96Z" fill="#d9962a"/></svg>
+        <span class="pp-logo-text">Pair <em>&amp;</em> Path</span>
+      </a>
+      <button type="button" id="pp-close" aria-label="Close menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <p class="pp-label">Explore</p>
+    <nav class="pp-links" aria-label="Main">
+      <a class="pp-link" href="#home"><small>01</small>Home<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="pp-link" href="#blog"><small>02</small>Trail Log<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="pp-link" href="#about"><small>03</small>About Us<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="pp-link" href="#contact"><small>04</small>Write to Us<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </nav>
+
+    <div class="pp-foot">
+      <?php if (isset($_SESSION['user'])): ?>
+        <?php $pp_u = (string)$_SESSION['user']; $pp_i = preg_match('/^./u', $pp_u, $pp_m) ? mb_strtoupper($pp_m[0]) : '?'; ?>
+        <div class="pp-user"><span class="pp-avatar"><?= htmlspecialchars($pp_i) ?></span><span>Signed in as<b><?= htmlspecialchars($pp_u) ?></b></span></div>
+        <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
+          <a class="pp-act pp-primary" href="admin.php">Admin</a>
+        <?php else: ?>
+          <a class="pp-act pp-primary" href="dashboard.php">My account</a>
+        <?php endif; ?>
+        <a class="pp-act" href="chat.php">Chat</a>
+        <a class="pp-act pp-out" href="logout.php">Log out</a>
       <?php else: ?>
-        <a class="pp-act" href="dashboard.php">My account</a>
+        <a class="pp-act pp-primary" href="#" data-open="register-btn">Join us</a>
+        <a class="pp-act" href="#" data-open="login-btn">Log in</a>
       <?php endif; ?>
-      <a class="pp-act" href="chat.php">Chat</a>
-      <a class="pp-act pp-out" href="logout.php">Log out</a>
-    <?php else: ?>
-      <a class="pp-act" href="#" data-open="login-btn">Log in</a>
-      <a class="pp-act pp-out" href="#" data-open="register-btn">Join us</a>
-    <?php endif; ?>
+    </div>
   </div>
   <script>
     (function () {
@@ -383,6 +444,7 @@
       const set = open => { menu.classList.toggle('open', open); document.body.classList.toggle('pp-lock', open); };
       document.getElementById('pp-btn').addEventListener('click', () => set(true));
       document.getElementById('pp-close').addEventListener('click', () => set(false));
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
       menu.querySelectorAll('a').forEach(a => a.addEventListener('click', e => {
         set(false);
         if (a.dataset.open) { e.preventDefault(); e.stopPropagation(); document.getElementById(a.dataset.open).click(); }

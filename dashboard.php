@@ -42,6 +42,15 @@ function isVideo($f) {
 }
 $initial = strtoupper(substr($_SESSION['user'], 0, 1));
 $hasPic  = !empty($user['profile_pic']);
+
+// Batch upload support
+if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
+$folders = [];
+foreach ($postsAll as $p) {
+    $f = trim((string)($p['folder'] ?? ''));
+    if ($f !== '') $folders[$f] = ($folders[$f] ?? 0) + 1;
+}
+ksort($folders, SORT_NATURAL | SORT_FLAG_CASE);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -393,6 +402,60 @@ $hasPic  = !empty($user['profile_pic']);
       body.pp-lock { overflow: hidden; }
     }
   </style>
+
+  <style>
+    /* ── Folders (My Stories) ── */
+    .folders { display: flex; gap: .8rem; overflow-x: auto; padding: .2rem .2rem 1.2rem; margin-bottom: .6rem; scrollbar-width: thin; }
+    .folder { flex: none; display: flex; align-items: center; gap: .75rem; padding: .65rem 1.2rem .65rem .7rem; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background .2s, border-color .2s, color .2s, transform .2s; }
+    .folder:hover { border-color: var(--moss); transform: translateY(-2px); }
+    .folder i { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--mist); color: var(--gold-d); font-size: 1rem; }
+    .folder-txt { display: block; min-width: 0; }
+    .folder-name { display: block; font-weight: 600; font-size: .9rem; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .folder-count { display: block; font-size: .74rem; color: var(--muted); }
+    .folder.active { background: var(--forest); border-color: var(--forest); color: #fff; }
+    .folder.active i { background: rgba(255,255,255,.1); color: var(--gold); }
+    .folder.active .folder-count { color: rgba(255,255,255,.7); }
+    .badge-folder { display: inline-flex; align-items: center; gap: .35rem; margin: 0 0 .5rem .35rem; padding: .15rem .7rem; border-radius: 999px; background: #fbf0d9; color: #8a5f0f; font-size: .72rem; font-weight: 700; max-width: 100%; }
+
+    /* ── Single / Batch switch ── */
+    .mode-switch { display: inline-flex; gap: .2rem; padding: .3rem; border-radius: 999px; background: #fff; box-shadow: var(--shadow); margin-bottom: 1.5rem; max-width: 100%; }
+    .mode-btn { display: inline-flex; align-items: center; gap: .5rem; background: none; border: 0; cursor: pointer; padding: .55rem 1.2rem; border-radius: 999px; font: 600 .85rem var(--body); color: var(--muted); white-space: nowrap; transition: background .2s, color .2s; }
+    .mode-btn.active { background: var(--moss); color: #fff; }
+
+    /* ── Batch uploader ── */
+    #mode-batch .drop { min-height: 250px; padding: 2rem 1.2rem; cursor: default; }
+    #mode-batch .drop.over { background: #e1ecdf; outline: 2px dashed var(--moss); outline-offset: -14px; }
+    .batch-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; margin-top: 1rem; position: relative; z-index: 2; }
+    .btn-outline { background: #fff; color: var(--forest); border-color: var(--line); }
+    .btn-outline:hover { border-color: var(--moss); }
+    .btn-solid { background: var(--forest); color: #fff; }
+    .btn-solid:hover { background: var(--moss); }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; }
+    .field small.hint { display: block; margin-top: .35rem; color: var(--muted); font-size: .76rem; }
+    .queue { list-style: none; margin: 1.4rem 1.8rem 0; display: grid; gap: .55rem; max-height: 380px; overflow-y: auto; }
+    .queue:empty { display: none; }
+    .q-item { position: relative; display: flex; align-items: center; gap: .8rem; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
+    .q-thumb { flex: none; width: 46px; height: 46px; border-radius: 9px; background: var(--mist) center/cover; display: grid; place-items: center; color: var(--moss); }
+    .q-main { flex: 1; min-width: 0; }
+    .q-name { font-size: .86rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .q-meta { font-size: .74rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .q-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--gold); transition: width .15s; }
+    .q-state { flex: none; font-size: .78rem; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: .4rem; }
+    .q-item.done .q-state { color: #1f7a54; } .q-item.done .q-bar { background: #1f7a54; width: 100%; }
+    .q-item.error { border-color: #f0c5c1; background: #fdf4f3; } .q-item.error .q-state { color: var(--danger); }
+    .q-rm { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--mist); color: var(--muted); cursor: pointer; }
+    .q-rm:hover { background: #e9efe8; color: var(--forest); }
+    .batch-sum { font-size: .85rem; color: var(--muted); }
+    .batch-btns { display: flex; gap: .6rem; }
+    @media (max-width: 700px) {
+      .field-row { grid-template-columns: 1fr; }
+      .queue { margin: 1.2rem 1.1rem 0; }
+      .mode-switch { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-radius: 16px; }
+      .mode-btn { justify-content: center; padding: .7rem .4rem; border-radius: 12px; }
+      .batch-btns { width: 100%; } .batch-btns .btn { flex: 1; }
+      .batch-pick .btn { flex: 1 1 100%; }
+    }
+  </style>
 </head>
 <body>
 
@@ -525,6 +588,20 @@ $hasPic  = !empty($user['profile_pic']);
         <div class="section-head">
           <h2 class="section-title">Your <em>stories</em></h2>
         </div>
+        <?php if (!empty($folders)): ?>
+        <div class="folders" id="folders">
+          <button type="button" class="folder active" data-folder="" onclick="filterFolder(this)">
+            <i class="fas fa-layer-group"></i>
+            <span class="folder-txt"><span class="folder-name">All stories</span><span class="folder-count"><?= count($postsAll) ?> items</span></span>
+          </button>
+          <?php foreach ($folders as $fname => $fcount): ?>
+          <button type="button" class="folder" data-folder="<?= htmlspecialchars($fname) ?>" onclick="filterFolder(this)">
+            <i class="fas fa-folder"></i>
+            <span class="folder-txt"><span class="folder-name"><?= htmlspecialchars($fname) ?></span><span class="folder-count"><?= (int)$fcount ?> <?= $fcount === 1 ? 'item' : 'items' ?></span></span>
+          </button>
+          <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
         <div class="posts-grid">
           <?php if (empty($postsAll)): ?>
             <div class="empty-state">
@@ -535,7 +612,7 @@ $hasPic  = !empty($user['profile_pic']);
             </div>
           <?php else: ?>
             <?php foreach ($postsAll as $row): ?>
-            <article class="post-card" onclick="openPostModal(<?= (int)$row['id'] ?>)">
+            <article class="post-card" data-folder="<?= htmlspecialchars($row['folder'] ?? '') ?>" onclick="openPostModal(<?= (int)$row['id'] ?>)">
               <div class="post-thumb">
                 <?php if (isVideo($row['file_name'])): ?>
                   <video src="uploads/<?= htmlspecialchars($row['file_name']) ?>" muted preload="metadata"></video>
@@ -549,6 +626,9 @@ $hasPic  = !empty($user['profile_pic']);
               <div class="post-body">
                 <?php if (!empty($row['category'])): ?>
                   <span class="badge-cat"><?= htmlspecialchars($row['category']) ?></span>
+                <?php endif; ?>
+                <?php if (!empty($row['folder'])): ?>
+                  <span class="badge-folder"><i class="fas fa-folder"></i> <?= htmlspecialchars($row['folder']) ?></span>
                 <?php endif; ?>
                 <div class="post-date"><?= !empty($row['uploaded_at']) ? date('M j, Y', strtotime($row['uploaded_at'])) : '' ?></div>
                 <h3 class="post-title"><?= htmlspecialchars($row['title']) ?></h3>
@@ -567,7 +647,11 @@ $hasPic  = !empty($user['profile_pic']);
         <div class="section-head">
           <h2 class="section-title">Share a <em>new story</em></h2>
         </div>
-        <div class="form-card">
+        <div class="mode-switch" role="tablist">
+          <button type="button" class="mode-btn active" id="mode-single-btn" onclick="setUploadMode('single')"><i class="far fa-image"></i> Single story</button>
+          <button type="button" class="mode-btn" id="mode-batch-btn" onclick="setUploadMode('batch')"><i class="fas fa-folder-open"></i> Batch &amp; folder</button>
+        </div>
+        <div class="form-card" id="mode-single">
           <form action="upload_process_user.php" method="POST" enctype="multipart/form-data" id="post-form">
             <div class="drop" id="create-drop">
               <input type="file" name="file" id="media-input" accept="image/*,video/mp4,video/webm" required>
@@ -605,6 +689,52 @@ $hasPic  = !empty($user['profile_pic']);
               <button type="submit" class="btn btn-primary" id="share-btn">Publish</button>
             </div>
           </form>
+        </div>
+        <!-- Batch / folder upload -->
+        <div class="form-card" id="mode-batch" style="display:none">
+          <div class="drop" id="batch-drop">
+            <div class="drop-icon"><i class="fas fa-folder-open"></i></div>
+            <div class="drop-title">Drop photos, videos or a whole folder</div>
+            <small>JPG, PNG, GIF, WEBP, MP4, WEBM &middot; up to 50 MB each</small>
+            <div class="batch-pick">
+              <button type="button" class="btn btn-solid btn-sm" id="pick-files"><i class="fas fa-images"></i> Choose files</button>
+              <button type="button" class="btn btn-outline btn-sm" id="pick-folder"><i class="fas fa-folder-plus"></i> Choose folder</button>
+            </div>
+          </div>
+          <input type="file" id="batch-files" multiple accept="image/*,video/mp4,video/webm" hidden>
+          <input type="file" id="batch-folder" webkitdirectory multiple hidden>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="batch-folder-name">Folder name <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+              <input class="input" type="text" id="batch-folder-name" maxlength="80" placeholder="e.g. Tagaytay Trip">
+              <small class="hint">Leave blank to use each folder's own name.</small>
+            </div>
+            <div class="field">
+              <label for="batch-category">Category</label>
+              <select class="input" id="batch-category">
+                <option value="" disabled selected>Choose a category</option>
+                <option value="Leonabelle's Pic">Leonabelle's Pic</option>
+                <option value="Lei's Pic">Lei's Pic</option>
+                <option value="Us">Us</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="batch-desc">Caption <span style="font-weight:400;color:var(--muted)">(optional, applied to all)</span></label>
+            <textarea class="textarea" id="batch-desc" maxlength="500" placeholder="Tell us about the place, the trail, the moment…"></textarea>
+            <small class="hint">Each story's title is taken from its file name.</small>
+          </div>
+
+          <ul class="queue" id="batch-queue"></ul>
+
+          <div class="form-foot">
+            <span class="batch-sum" id="batch-sum">No files selected</span>
+            <div class="batch-btns">
+              <button type="button" class="btn btn-outline" id="batch-clear" disabled>Clear</button>
+              <button type="button" class="btn btn-primary" id="batch-go" disabled>Upload all</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -721,6 +851,7 @@ const postsData = <?= json_encode(array_map(function($r) {
     'title'       => $r['title'],
     'description' => $r['description'],
     'category'    => $r['category'] ?? '',
+    'folder'      => $r['folder'] ?? '',
     'file_name'   => $r['file_name'],
     'uploaded_at' => $r['uploaded_at'],
   ];
@@ -898,6 +1029,164 @@ function doDelete() {
   if (!currentPostId) return;
   window.location.href = 'delete_post.php?id=' + currentPostId;
 }
+
+// ── FOLDER FILTER ──
+function filterFolder(btn) {
+  document.querySelectorAll('.folder').forEach(f => f.classList.toggle('active', f === btn));
+  const name = btn.dataset.folder;
+  document.querySelectorAll('.posts-grid .post-card').forEach(c => {
+    c.style.display = (!name || c.dataset.folder === name) ? '' : 'none';
+  });
+}
+
+// ── SINGLE / BATCH SWITCH ──
+function setUploadMode(m) {
+  document.getElementById('mode-single').style.display = m === 'single' ? '' : 'none';
+  document.getElementById('mode-batch').style.display  = m === 'batch'  ? '' : 'none';
+  document.getElementById('mode-single-btn').classList.toggle('active', m === 'single');
+  document.getElementById('mode-batch-btn').classList.toggle('active', m === 'batch');
+}
+
+// ── BATCH & FOLDER UPLOAD ──
+(function () {
+  const MAX = 50 * 1024 * 1024, OK = /\.(jpe?g|jfif|png|gif|webp|mp4|webm)$/i, VID = /\.(mp4|webm)$/i, PARALLEL = 3;
+  const CSRF = <?= json_encode($_SESSION['csrf']) ?>;
+  const $ = id => document.getElementById(id);
+  const drop = $('batch-drop'), list = $('batch-queue'), go = $('batch-go'), clr = $('batch-clear'), sum = $('batch-sum');
+  const folderIn = $('batch-folder-name'), catIn = $('batch-category'), descIn = $('batch-desc');
+  let queue = [], busy = false, uid = 0;
+
+  const fmt = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+  const titleOf = n => (n.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled').slice(0, 120);
+  const dirOf = it => it.rel ? it.rel.split('/').slice(0, -1).join(' / ') : '';
+  const albumOf = it => (folderIn.value.trim() || dirOf(it)).slice(0, 80);
+
+  function addFiles(files) {
+    let skipped = 0, added = 0;
+    for (const f of files) {
+      const rel = f._rel || f.webkitRelativePath || '';
+      if (!OK.test(f.name) || f.size > MAX || f.size === 0) { if (!/^\./.test(f.name)) skipped++; continue; }
+      if (queue.some(q => q.file.name === f.name && q.file.size === f.size && q.rel === rel)) continue;
+      queue.push({ id: ++uid, file: f, rel, state: 'wait', pct: 0, msg: '' });
+      added++;
+    }
+    if (skipped) showToast(skipped + ' file' + (skipped > 1 ? 's' : '') + ' skipped (type or size)');
+    render();
+  }
+
+  function render() {
+    list.textContent = '';
+    queue.forEach(it => {
+      const li = document.createElement('li'); li.className = 'q-item ' + it.state; it.el = li;
+      const th = document.createElement('div'); th.className = 'q-thumb';
+      if (VID.test(it.file.name)) th.innerHTML = '<i class="fas fa-film"></i>';
+      else { it.url = it.url || URL.createObjectURL(it.file); th.style.backgroundImage = 'url("' + it.url + '")'; }
+      const main = document.createElement('div'); main.className = 'q-main';
+      const nm = document.createElement('div'); nm.className = 'q-name'; nm.textContent = it.file.name;
+      const mt = document.createElement('div'); mt.className = 'q-meta'; it.metaEl = mt;
+      main.append(nm, mt);
+      const st = document.createElement('div'); st.className = 'q-state'; it.stEl = st;
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'q-rm'; rm.setAttribute('aria-label', 'Remove');
+      rm.innerHTML = '<i class="fas fa-xmark"></i>'; rm.onclick = () => removeItem(it.id); it.rmEl = rm;
+      const bar = document.createElement('div'); bar.className = 'q-bar'; it.barEl = bar;
+      li.append(th, main, st, rm, bar); list.appendChild(li);
+      paint(it);
+    });
+    refresh();
+  }
+
+  function paint(it) {
+    if (!it.el) return;
+    it.el.className = 'q-item ' + it.state;
+    const alb = albumOf(it);
+    it.metaEl.textContent = it.state === 'error' ? it.msg : fmt(it.file.size) + (alb ? ' · ' + alb : '');
+    it.barEl.style.width = it.state === 'done' ? '100%' : it.pct + '%';
+    it.rmEl.style.display = (it.state === 'wait' || it.state === 'error') && !busy ? '' : 'none';
+    it.stEl.innerHTML = it.state === 'up' ? it.pct + '%' : it.state === 'done' ? '<i class="fas fa-check"></i> Done' : it.state === 'error' ? '<i class="fas fa-triangle-exclamation"></i> Failed' : 'Waiting';
+  }
+
+  function refresh() {
+    const pending = queue.filter(q => q.state !== 'done');
+    const failed = queue.filter(q => q.state === 'error').length;
+    const total = queue.reduce((a, q) => a + q.file.size, 0);
+    go.disabled = busy || !pending.length; clr.disabled = busy || !queue.length;
+    go.textContent = busy ? 'Uploading…' : failed ? 'Retry failed' : (pending.length > 1 ? 'Upload ' + pending.length + ' files' : 'Upload');
+    const done = queue.filter(q => q.state === 'done').length;
+    sum.textContent = !queue.length ? 'No files selected'
+      : busy || done ? done + ' of ' + queue.length + ' uploaded'
+      : queue.length + ' file' + (queue.length > 1 ? 's' : '') + ' · ' + fmt(total);
+  }
+
+  function removeItem(id) {
+    const i = queue.findIndex(q => q.id === id); if (i < 0) return;
+    if (queue[i].url) URL.revokeObjectURL(queue[i].url);
+    queue.splice(i, 1); render();
+  }
+  clr.onclick = () => { queue.forEach(q => q.url && URL.revokeObjectURL(q.url)); queue = []; render(); };
+  folderIn.addEventListener('input', () => queue.forEach(paint));
+
+  function sendOne(it) {
+    return new Promise(resolve => {
+      const fd = new FormData();
+      fd.append('csrf', CSRF); fd.append('file', it.file);
+      fd.append('title', titleOf(it.file.name)); fd.append('category', catIn.value);
+      fd.append('description', descIn.value); fd.append('folder', albumOf(it));
+      const x = new XMLHttpRequest(); x.open('POST', 'upload_batch.php');
+      x.upload.onprogress = e => { if (e.lengthComputable) { it.pct = Math.round(e.loaded / e.total * 100); paint(it); } };
+      x.onload = () => {
+        let j = {}; try { j = JSON.parse(x.responseText); } catch (_) {}
+        if (x.status === 200 && j.ok) { it.state = 'done'; it.pct = 100; }
+        else { it.state = 'error'; it.msg = j.message || ('Upload failed (' + x.status + ')'); }
+        paint(it); resolve();
+      };
+      x.onerror = () => { it.state = 'error'; it.msg = 'Network error'; paint(it); resolve(); };
+      it.state = 'up'; it.pct = 0; paint(it); x.send(fd);
+    });
+  }
+
+  go.onclick = async () => {
+    if (busy) return;
+    if (!catIn.value) { showToast('Choose a category first'); catIn.focus(); return; }
+    const todo = queue.filter(q => q.state === 'wait' || q.state === 'error');
+    if (!todo.length) return;
+    busy = true; queue.forEach(paint); refresh();
+    let next = 0;
+    const worker = async () => { while (next < todo.length) await sendOne(todo[next++]); };
+    await Promise.all(Array.from({ length: Math.min(PARALLEL, todo.length) }, worker));
+    busy = false; queue.forEach(paint); refresh();
+    const failed = queue.filter(q => q.state === 'error').length;
+    if (!failed) { showToast('All uploaded'); setTimeout(() => { location.href = 'dashboard.php?posted=1'; }, 900); }
+    else showToast(failed + ' failed — tap Retry failed');
+  };
+  window.addEventListener('beforeunload', e => { if (busy) { e.preventDefault(); e.returnValue = ''; } });
+
+  $('pick-files').onclick = () => $('batch-files').click();
+  $('pick-folder').onclick = () => $('batch-folder').click();
+  $('batch-files').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+  $('batch-folder').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+
+  // Drag & drop (files or whole folders)
+  async function walk(entry, out) {
+    if (entry.isFile) {
+      await new Promise(r => entry.file(f => { f._rel = entry.fullPath.replace(/^\//, ''); out.push(f); r(); }, r));
+    } else if (entry.isDirectory) {
+      const rd = entry.createReader(); let part;
+      do {
+        part = await new Promise(r => rd.readEntries(r, () => r([])));
+        for (const e of part) await walk(e, out);
+      } while (part.length);
+    }
+  }
+  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', async e => {
+    const items = [...(e.dataTransfer.items || [])];
+    const entries = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean); // collect synchronously
+    if (!entries.length) { addFiles([...e.dataTransfer.files]); return; }
+    const out = []; for (const en of entries) await walk(en, out);
+    addFiles(out);
+  });
+})();
 
 // ── TOAST ──
 function showToast(msg) {
