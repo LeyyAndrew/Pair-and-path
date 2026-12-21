@@ -371,6 +371,28 @@ $hasPic  = !empty($user['profile_pic']);
       .form-foot .btn { width: 100%; }
     }
   </style>
+
+  <!-- Phone menu: a separate full-screen panel -->
+  <style>
+    #pp-btn, #pp-menu { display: none; }
+    @media (max-width: 960px) {
+      #main-header, #main-header.scrolled, #main-header.menu-open { background: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; max-height: none !important; overflow: visible !important; flex-wrap: nowrap !important; transition: none !important; }
+      #main-header > nav, #main-header > .header-actions, #main-header > .menu-toggle { display: none !important; }
+      #pp-btn { display: block; order: 5; border: 0; border-radius: 999px; padding: .7rem 1.2rem; background: #27476e; color: #fff; font: 700 .95rem var(--body); }
+      #pp-menu.open { display: flex; flex-direction: column; gap: .7rem; position: fixed; inset: 0; z-index: 100000; overflow-y: auto; background: #fff6e9; padding: 1rem 1.25rem 2.5rem; }
+      #pp-menu .pp-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; font: 500 1.6rem var(--display); color: #27476e; }
+      #pp-menu a, #pp-close { display: block; text-decoration: none; border: 0; border-radius: 14px; font: 700 1.05rem var(--body); }
+      #pp-close { padding: .7rem 1.2rem; background: #27476e; color: #fff; font-size: .95rem; }
+      #pp-menu .pp-link { padding: 1rem 1.2rem; background: #fff; color: #1d2038; border-left: 8px solid #f28a4b; }
+      #pp-menu .pp-link:nth-of-type(2) { border-left-color: #3b8ec2; }
+      #pp-menu .pp-link:nth-of-type(3) { border-left-color: #c85a7c; }
+      #pp-menu .pp-link:nth-of-type(4) { border-left-color: #e3a83b; }
+      #pp-menu .pp-user { margin-top: .8rem; text-align: center; color: #3f4a52; }
+      #pp-menu .pp-act { padding: 1rem; text-align: center; background: #27476e; color: #fff; }
+      #pp-menu .pp-out { background: #b4531f; }
+      body.pp-lock { overflow: hidden; }
+    }
+  </style>
 </head>
 <body>
 
@@ -396,7 +418,31 @@ $hasPic  = !empty($user['profile_pic']);
   <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">
     <span></span><span></span><span></span>
   </button>
-</header>
+  <button type="button" id="pp-btn">Menu</button>
+  </header>
+  <div id="pp-menu" role="dialog" aria-label="Menu">
+    <div class="pp-top"><span>Menu</span><button type="button" id="pp-close">Close</button></div>
+    <a class="pp-link" href="index.php">Home</a>
+    <a class="pp-link" href="all-posts.php">Trail Log</a>
+    <a class="pp-link" href="index.php#about">About Us</a>
+    <a class="pp-link" href="index.php#contact">Write to Us</a>
+    <a class="pp-act" href="dashboard.php">My account</a>
+    <a class="pp-act" href="chat.php">Chat</a>
+    <a class="pp-act pp-out" href="logout.php">Log out</a>
+  </div>
+  <script>
+    (function () {
+      const menu = document.getElementById('pp-menu');
+      const set = open => { menu.classList.toggle('open', open); document.body.classList.toggle('pp-lock', open); };
+      document.getElementById('pp-btn').addEventListener('click', () => set(true));
+      document.getElementById('pp-close').addEventListener('click', () => set(false));
+      menu.querySelectorAll('a').forEach(a => a.addEventListener('click', e => {
+        set(false);
+        if (a.dataset.open) { e.preventDefault(); e.stopPropagation(); document.getElementById(a.dataset.open).click(); }
+      }));
+    })();
+  </script>
+
 
 <!-- ── HEADER BAND ── -->
 <section class="page-hero">

@@ -255,6 +255,65 @@
       .hero { padding-top: 7rem; }
     }
   </style>
+  <style>
+    /* Phone colors and readability */
+    @media (max-width: 960px) {
+      body { font-size: 1.05rem; line-height: 1.65; }
+      .hero { min-height: 92svh; padding: 7rem 1.25rem 3rem; align-items: flex-end; }
+      .hero-overlay { background: linear-gradient(180deg, rgba(27,39,71,.25), rgba(92,43,60,.45) 45%, rgba(27,22,45,.94)); }
+      .hero-title { font-size: clamp(2.6rem, 12vw, 4rem); text-shadow: 0 2px 16px rgba(0,0,0,.4); }
+      .hero-title em { color: #ffc56b; }
+      .hero-sub { color: #fff; font-size: 1.08rem; }
+      .btn-primary { background: linear-gradient(100deg, #ffc04d, #ff8a5b); color: #2b1a12; }
+      section:not(.hero) { padding: 3.5rem 1.25rem; }
+      .intro { background: #fff6e9; }
+      .intro-item { border-top: 6px solid #f28a4b; }
+      .intro-item:nth-child(2) { border-top-color: #3b8ec2; }
+      .intro-item:nth-child(3) { border-top-color: #c85a7c; }
+      .intro-item:nth-child(1) .intro-icon { background: #f28a4b; color: #fff; }
+      .intro-item:nth-child(2) .intro-icon { background: #3b8ec2; color: #fff; }
+      .intro-item:nth-child(3) .intro-icon { background: #c85a7c; color: #fff; }
+      .intro-item p, .card-content p:not(.card-meta), .about-text { color: #3f4a52; font-size: 1.02rem; }
+      .blog-section { background: #fff; }
+      .section-label { color: #b4531f; }
+      .section-header .btn-dark { width: 100%; background: #27476e; }
+      .card-category { background: #ff8a5b; color: #2b1a12; }
+      .read-more { color: #b4531f; }
+      .about { background: #eaf4fb; }
+      .about-img-second { border-color: #eaf4fb; }
+      .stat-item:nth-child(1) .stat-number { color: #c4561c; }
+      .stat-item:nth-child(2) .stat-number { color: #236c9e; }
+      .stat-item:nth-child(3) .stat-number { color: #a83e62; }
+      .contact { background: linear-gradient(165deg, #27476e, #6b3f68 60%, #a34f4a); }
+      .contact .section-label { color: #ffd08a; }
+      .contact-tagline { color: #fff; }
+      #contact-form .btn { background: #b4531f; }
+      footer { background: #1d2038; }
+      #main-header nav a.active { color: #b4531f; border-bottom-color: #f28a4b; }
+    }
+  </style>
+
+  <!-- Phone menu: a separate full-screen panel -->
+  <style>
+    #pp-btn, #pp-menu { display: none; }
+    @media (max-width: 960px) {
+      #main-header, #main-header.scrolled, #main-header.menu-open { background: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; max-height: none !important; overflow: visible !important; flex-wrap: nowrap !important; transition: none !important; }
+      #main-header > nav, #main-header > .header-actions, #main-header > .menu-toggle { display: none !important; }
+      #pp-btn { display: block; order: 5; border: 0; border-radius: 999px; padding: .7rem 1.2rem; background: #27476e; color: #fff; font: 700 .95rem var(--body); }
+      #pp-menu.open { display: flex; flex-direction: column; gap: .7rem; position: fixed; inset: 0; z-index: 100000; overflow-y: auto; background: #fff6e9; padding: 1rem 1.25rem 2.5rem; }
+      #pp-menu .pp-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; font: 500 1.6rem var(--display); color: #27476e; }
+      #pp-menu a, #pp-close { display: block; text-decoration: none; border: 0; border-radius: 14px; font: 700 1.05rem var(--body); }
+      #pp-close { padding: .7rem 1.2rem; background: #27476e; color: #fff; font-size: .95rem; }
+      #pp-menu .pp-link { padding: 1rem 1.2rem; background: #fff; color: #1d2038; border-left: 8px solid #f28a4b; }
+      #pp-menu .pp-link:nth-of-type(2) { border-left-color: #3b8ec2; }
+      #pp-menu .pp-link:nth-of-type(3) { border-left-color: #c85a7c; }
+      #pp-menu .pp-link:nth-of-type(4) { border-left-color: #e3a83b; }
+      #pp-menu .pp-user { margin-top: .8rem; text-align: center; color: #3f4a52; }
+      #pp-menu .pp-act { padding: 1rem; text-align: center; background: #27476e; color: #fff; }
+      #pp-menu .pp-out { background: #b4531f; }
+      body.pp-lock { overflow: hidden; }
+    }
+  </style>
 </head>
 <body data-logged="<?php echo isset($_SESSION['user']) ? 'true' : 'false'; ?>">
 
@@ -296,7 +355,41 @@
     <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">
       <span></span><span></span><span></span>
     </button>
+    <button type="button" id="pp-btn">Menu</button>
   </header>
+  <div id="pp-menu" role="dialog" aria-label="Menu">
+    <div class="pp-top"><span>Menu</span><button type="button" id="pp-close">Close</button></div>
+    <a class="pp-link" href="#home">Home</a>
+    <a class="pp-link" href="#blog">Trail Log</a>
+    <a class="pp-link" href="#about">About Us</a>
+    <a class="pp-link" href="#contact">Write to Us</a>
+    <?php if (isset($_SESSION['user'])): ?>
+      <p class="pp-user">Logged in as <strong><?= htmlspecialchars($_SESSION['user']) ?></strong></p>
+      <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
+        <a class="pp-act" href="admin.php">Admin</a>
+      <?php else: ?>
+        <a class="pp-act" href="dashboard.php">My account</a>
+      <?php endif; ?>
+      <a class="pp-act" href="chat.php">Chat</a>
+      <a class="pp-act pp-out" href="logout.php">Log out</a>
+    <?php else: ?>
+      <a class="pp-act" href="#" data-open="login-btn">Log in</a>
+      <a class="pp-act pp-out" href="#" data-open="register-btn">Join us</a>
+    <?php endif; ?>
+  </div>
+  <script>
+    (function () {
+      const menu = document.getElementById('pp-menu');
+      const set = open => { menu.classList.toggle('open', open); document.body.classList.toggle('pp-lock', open); };
+      document.getElementById('pp-btn').addEventListener('click', () => set(true));
+      document.getElementById('pp-close').addEventListener('click', () => set(false));
+      menu.querySelectorAll('a').forEach(a => a.addEventListener('click', e => {
+        set(false);
+        if (a.dataset.open) { e.preventDefault(); e.stopPropagation(); document.getElementById(a.dataset.open).click(); }
+      }));
+    })();
+  </script>
+
 
   <!-- Hero -->
   <section class="hero" id="home">
