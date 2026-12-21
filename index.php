@@ -359,6 +359,33 @@
     @keyframes ppUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) { #pp-menu.open, #pp-menu .pp-link { animation: none !important; } }
   </style>
+
+  <style>
+    /* Trail Log folders */
+    .tl-folders { max-width: var(--wrap); margin: 0 auto 2.2rem; }
+    .tl-folders-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
+    .tl-folders-head h3 { font: 500 1.35rem var(--display); }
+    .tl-folders-head span { font-size: .85rem; color: var(--muted); }
+    .tl-folder-row { display: flex; gap: 1rem; overflow-x: auto; padding: .3rem .3rem 1rem; scroll-snap-type: x proximity; scrollbar-width: thin; }
+    .tl-folder { position: relative; flex: none; width: 210px; height: 150px; scroll-snap-align: start; padding: 0; border: 0; border-radius: 18px; overflow: hidden; cursor: pointer; text-align: left; color: #fff; background: var(--forest); box-shadow: 0 6px 18px rgba(20,48,42,.12); transition: transform .25s, box-shadow .25s; font: inherit; }
+    .tl-folder:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .tl-folder img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s; }
+    .tl-folder:hover img { transform: scale(1.06); }
+    .tl-folder::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,24,20,.05) 25%, rgba(10,24,20,.85)); }
+    .tl-folder-ico { position: absolute; top: .8rem; left: .8rem; z-index: 2; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: rgba(255,255,255,.95); color: var(--forest); }
+    .tl-folder-ico svg { width: 18px; height: 18px; }
+    .tl-folder-txt { position: absolute; left: 1rem; right: 1rem; bottom: .85rem; z-index: 2; }
+    .tl-folder-name { display: block; font: 500 1.15rem/1.2 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tl-folder-count { display: block; font-size: .76rem; color: rgba(255,255,255,.8); }
+    .tl-folder.all { background: linear-gradient(150deg, var(--forest), var(--moss)); }
+    .tl-folder.all .tl-folder-ico { background: var(--gold); }
+    .tl-folder.active { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .card-folder { position: absolute; top: .9rem; left: .9rem; display: inline-flex; align-items: center; gap: .35rem; max-width: calc(100% - 1.8rem); background: var(--gold); color: var(--forest); font-size: .75rem; font-weight: 700; padding: .25rem .8rem; border-radius: 999px; }
+    .card-folder span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-folder svg { flex: none; width: 13px; height: 13px; }
+    @media (max-width: 640px) { .tl-folder { width: 170px; height: 128px; } }
+    @media (max-width: 960px) { .card-folder { background: #ffd08a; } }
+  </style>
 </head>
 <body data-logged="<?php echo isset($_SESSION['user']) ? 'true' : 'false'; ?>">
 
@@ -537,17 +564,57 @@ $data = $featured ? $featured->fetch_assoc() : null;
     </article>
 <?php endif; ?>
 
-    <div class="blog-grid">
 <?php
 $posts = $conn->query("SELECT * FROM uploads ORDER BY id DESC");
+$rows = [];
+$folders = [];   // name => ['count' => n, 'cover' => file]
+if ($posts) {
+  while ($r = $posts->fetch_assoc()) {
+    $rows[] = $r;
+    $fn = trim((string)($r['folder'] ?? ''));
+    if ($fn === '') continue;
+    if (!isset($folders[$fn])) $folders[$fn] = ['count' => 0, 'cover' => ''];
+    $folders[$fn]['count']++;
+    $isVid = in_array(strtolower(pathinfo($r['file_name'], PATHINFO_EXTENSION)), ['mp4', 'webm']);
+    if ($folders[$fn]['cover'] === '' && !$isVid) $folders[$fn]['cover'] = $r['file_name'];
+  }
+}
+ksort($folders, SORT_NATURAL | SORT_FLAG_CASE);
+?>
 
-if ($posts && $posts->num_rows > 0):
-  while ($row = $posts->fetch_assoc()):
+<?php if (!empty($folders)): ?>
+    <div class="tl-folders reveal">
+      <div class="tl-folders-head">
+        <h3>Browse by folder</h3>
+        <span id="tl-folder-status"><?= count($folders) ?> <?= count($folders) === 1 ? 'folder' : 'folders' ?></span>
+      </div>
+      <div class="tl-folder-row" id="tl-folder-row">
+        <button type="button" class="tl-folder all active" data-folder="">
+          <span class="tl-folder-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+          <span class="tl-folder-txt"><span class="tl-folder-name">All stories</span><span class="tl-folder-count"><?= count($rows) ?> items</span></span>
+        </button>
+        <?php foreach ($folders as $fname => $f): ?>
+        <button type="button" class="tl-folder" data-folder="<?= htmlspecialchars($fname) ?>">
+          <?php if ($f['cover'] !== ''): ?>
+            <img src="uploads/<?= htmlspecialchars($f['cover']) ?>" alt="" loading="lazy" onerror="this.remove()">
+          <?php endif; ?>
+          <span class="tl-folder-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+          <span class="tl-folder-txt"><span class="tl-folder-name"><?= htmlspecialchars($fname) ?></span><span class="tl-folder-count"><?= (int)$f['count'] ?> <?= $f['count'] === 1 ? 'item' : 'items' ?></span></span>
+        </button>
+        <?php endforeach; ?>
+      </div>
+    </div>
+<?php endif; ?>
+
+    <div class="blog-grid" id="blog-grid">
+<?php
+if (!empty($rows)):
+  foreach ($rows as $row):
     $file = $row['file_name'];
     $ext  = strtolower(pathinfo($file, PATHINFO_EXTENSION));
     $safeFile = htmlspecialchars($file);
 ?>
-      <article class="blog-card reveal">
+      <article class="blog-card reveal" data-folder="<?= htmlspecialchars($row['folder'] ?? '') ?>">
         <div class="blog-card-img">
           <?php if (in_array($ext, ['mp4', 'webm'])): ?>
             <video controls>
@@ -559,7 +626,11 @@ if ($posts && $posts->num_rows > 0):
                  loading="lazy"
                  onerror="this.src='https://via.placeholder.com/600x400?text=No+Image';">
           <?php endif; ?>
-          <span class="card-category">Our story</span>
+          <?php if (!empty($row['folder'])): ?>
+            <span class="card-folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span><?= htmlspecialchars($row['folder']) ?></span></span>
+          <?php else: ?>
+            <span class="card-category">Our story</span>
+          <?php endif; ?>
         </div>
 
         <div class="card-content">
@@ -570,7 +641,7 @@ if ($posts && $posts->num_rows > 0):
         </div>
       </article>
 <?php
-  endwhile;
+  endforeach;
 else:
 ?>
       <p class="empty-state">No stories yet. We're still out on the trail, so check back soon.</p>
@@ -903,5 +974,27 @@ else:
   </script>
   <?php endif; ?>
 
+  <script>
+    // Trail Log: filter stories by folder
+    (function () {
+      const row = document.getElementById('tl-folder-row');
+      if (!row) return;
+      const status = document.getElementById('tl-folder-status');
+      const total = row.querySelectorAll('.tl-folder:not(.all)').length;
+      const base = total + (total === 1 ? ' folder' : ' folders');
+      row.addEventListener('click', e => {
+        const btn = e.target.closest('.tl-folder'); if (!btn) return;
+        // tapping the open folder again goes back to all stories
+        const name = btn.classList.contains('active') ? '' : btn.dataset.folder;
+        row.querySelectorAll('.tl-folder').forEach(b => b.classList.toggle('active', name ? b === btn : b.classList.contains('all')));
+        let shown = 0;
+        document.querySelectorAll('#blog-grid .blog-card').forEach(c => {
+          const show = !name || c.dataset.folder === name;
+          c.style.display = show ? '' : 'none'; if (show) shown++;
+        });
+        status.textContent = name ? name + ' \u00b7 ' + shown + (shown === 1 ? ' item' : ' items') : base;
+      });
+    })();
+  </script>
 </body>
 </html>

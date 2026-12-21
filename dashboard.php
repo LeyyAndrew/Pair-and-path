@@ -415,6 +415,14 @@ ksort($folders, SORT_NATURAL | SORT_FLAG_CASE);
     .folder.active { background: var(--forest); border-color: var(--forest); color: #fff; }
     .folder.active i { background: rgba(255,255,255,.1); color: var(--gold); }
     .folder.active .folder-count { color: rgba(255,255,255,.7); }
+    .folder-rename { flex: none; align-self: center; position: sticky; right: .2rem; box-shadow: -10px 0 12px 4px #f3f6f2; width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--mist); color: var(--moss); cursor: pointer; display: none; }
+    .folder-rename.show { display: grid; place-items: center; }
+    .folder-rename:hover { background: #e9efe8; color: var(--forest); }
+    .folder-edit { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin: -.2rem 0 1.4rem; padding: .8rem 1rem; border: 1.5px dashed var(--line); border-radius: 14px; background: #fff; }
+    .folder-edit[hidden] { display: none; }
+    .folder-edit-lbl { font-weight: 600; font-size: .85rem; color: var(--moss); }
+    .folder-edit .input { flex: 1 1 200px; width: auto; padding: .6rem .9rem; }
+    .folder-edit-btns { display: flex; gap: .5rem; }
     .badge-folder { display: inline-flex; align-items: center; gap: .35rem; margin: 0 0 .5rem .35rem; padding: .15rem .7rem; border-radius: 999px; background: #fbf0d9; color: #8a5f0f; font-size: .72rem; font-weight: 700; max-width: 100%; }
 
     /* ── Single / Batch switch ── */
@@ -600,6 +608,15 @@ ksort($folders, SORT_NATURAL | SORT_FLAG_CASE);
             <span class="folder-txt"><span class="folder-name"><?= htmlspecialchars($fname) ?></span><span class="folder-count"><?= (int)$fcount ?> <?= $fcount === 1 ? 'item' : 'items' ?></span></span>
           </button>
           <?php endforeach; ?>
+          <button type="button" class="folder-rename" id="folder-rename" onclick="openFolderEdit()" title="Rename this folder" aria-label="Rename this folder"><i class="fas fa-pen"></i></button>
+        </div>
+        <div class="folder-edit" id="folder-edit" hidden>
+          <span class="folder-edit-lbl"><i class="fas fa-folder-open"></i> Folder name</span>
+          <input class="input" type="text" id="folder-edit-input" maxlength="80" aria-label="Folder name">
+          <div class="folder-edit-btns">
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveFolderName()">Save name</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeFolderEdit()">Cancel</button>
+          </div>
         </div>
         <?php endif; ?>
         <div class="posts-grid">
@@ -1031,13 +1048,47 @@ function doDelete() {
 }
 
 // ── FOLDER FILTER ──
+let activeFolder = '';
 function filterFolder(btn) {
   document.querySelectorAll('.folder').forEach(f => f.classList.toggle('active', f === btn));
   const name = btn.dataset.folder;
+  activeFolder = name;
+  const rn = document.getElementById('folder-rename');
+  if (rn) rn.classList.toggle('show', !!name);
+  closeFolderEdit();
   document.querySelectorAll('.posts-grid .post-card').forEach(c => {
     c.style.display = (!name || c.dataset.folder === name) ? '' : 'none';
   });
 }
+
+// ── RENAME FOLDER ──
+function openFolderEdit() {
+  if (!activeFolder) return;
+  const box = document.getElementById('folder-edit'), inp = document.getElementById('folder-edit-input');
+  inp.value = activeFolder; box.hidden = false; inp.focus(); inp.select();
+}
+function closeFolderEdit() {
+  const box = document.getElementById('folder-edit'); if (box) box.hidden = true;
+}
+function saveFolderName() {
+  const inp = document.getElementById('folder-edit-input');
+  const name = inp.value.replace(/\s+/g, ' ').trim();
+  if (!name) { showToast('Folder name cannot be empty'); inp.focus(); return; }
+  if (name === activeFolder) { closeFolderEdit(); return; }
+  const fd = new FormData();
+  fd.append('csrf', <?= json_encode($_SESSION['csrf']) ?>);
+  fd.append('old', activeFolder); fd.append('new', name);
+  fetch('rename_folder.php', { method: 'POST', body: fd })
+    .then(r => r.json().catch(() => ({})))
+    .then(j => { if (j.ok) location.href = 'dashboard.php?renamed=1'; else showToast(j.message || 'Could not rename folder'); })
+    .catch(() => showToast('Network error'));
+}
+document.addEventListener('keydown', e => {
+  if (e.target && e.target.id === 'folder-edit-input') {
+    if (e.key === 'Enter') { e.preventDefault(); saveFolderName(); }
+    if (e.key === 'Escape') { e.stopPropagation(); closeFolderEdit(); }
+  }
+});
 
 // ── SINGLE / BATCH SWITCH ──
 function setUploadMode(m) {
@@ -1198,6 +1249,7 @@ function showToast(msg) {
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get('updated')) showToast('Profile updated');
 if (urlParams.get('posted')) showToast('Story published');
+if (urlParams.get('renamed')) showToast('Folder renamed');
 </script>
 
 </body>
