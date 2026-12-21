@@ -1,4 +1,5 @@
 <?php
+session_start();
 include "config.php";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
@@ -13,7 +14,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $check->execute();
 
     if ($check->get_result()->num_rows > 0) {
-        echo "<script>alert('Email already exists!'); window.location.href='index.php';</script>";
+        $_SESSION['flash'] = ['Email already used', 'An account with this email already exists. Try logging in instead.'];
+        header("Location: index.php");
         exit();
     }
 
@@ -21,9 +23,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $stmt->bind_param("sss", $name, $email, $password);
 
     if ($stmt->execute()) {
-        header("Location: index.php?login=1");
+        $_SESSION['flash'] = ['Account created', 'Please wait for an admin to approve your account before you log in.'];
+        header("Location: index.php");
         exit();
     } else {
+        $_SESSION['flash'] = ["Account not created", 'Something went wrong. Please try signing up again.'];
         header("Location: index.php");
         exit();
     }

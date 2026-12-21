@@ -10,15 +10,26 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
-    $title = $_POST['title'];
-    $description = $_POST['description'];
+    $title       = trim($_POST['title'] ?? '');
+    $description = trim($_POST['description'] ?? '');
+    $category    = $_POST['category'] ?? '';
 
-    $fileName = $_FILES['file']['name'];
+    // ✅ CATEGORY must be one of the allowed values
+    $categories = ["Leonabelle's Pic", "Lei's Pic", "Us"];
+    if (!in_array($category, $categories, true)) {
+        die("Please choose a valid category!");
+    }
+
+    if (!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
+        die("No file uploaded!");
+    }
+
+    $fileName = basename($_FILES['file']['name']);
     $tempName = $_FILES['file']['tmp_name'];
 
     // ✅ CREATE FOLDER IF NOT EXISTS
     if (!is_dir("uploads")) {
-        mkdir("uploads", 0777, true);
+        mkdir("uploads", 0755, true);
     }
 
     // extension
@@ -30,13 +41,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         die("Only images and videos allowed!");
     }
 
-    $newName = time() . "_" . $fileName;
-    $folder = "uploads/" . $newName;
+    // safe file name (no spaces / odd characters)
+    $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', $fileName);
+    $newName  = time() . "_" . $safeName;
+    $folder   = "uploads/" . $newName;
 
     if (move_uploaded_file($tempName, $folder)) {
 
-        $stmt = $conn->prepare("INSERT INTO uploads (title, description, file_name, file_type, uploaded_by) VALUES (?, ?, ?, ?, ?)");
-        $stmt->bind_param("sssss", $title, $description, $newName, $ext, $_SESSION['user']);
+        $stmt = $conn->prepare("INSERT INTO uploads (title, description, category, file_name, file_type, uploaded_by) VALUES (?, ?, ?, ?, ?, ?)");
+        $stmt->bind_param("ssssss", $title, $description, $category, $newName, $ext, $_SESSION['user']);
         $stmt->execute();
 
         header("Location: admin.php?page=upload");

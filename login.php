@@ -8,7 +8,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $password = $_POST['password'] ?? '';
 
     if (empty($email) || empty($password)) {
-        echo "<script>alert('Please fill all fields!'); window.location.href='index.php';</script>";
+        $_SESSION['flash'] = ['Missing details', 'Enter both your email and password.'];
+        header("Location: index.php");
         exit();
     }
 
@@ -24,7 +25,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
             // ❌ BLOCK if not approved
             if ($row['status'] !== 'Approved') {
-                echo "<script>alert('Account not approved!'); window.location.href='index.php';</script>";
+                $_SESSION['flash'] = ['Not approved yet', 'Your account is still waiting for an admin to approve it. Please try again later.'];
+                header("Location: index.php");
                 exit();
             }
 
@@ -41,12 +43,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $update->bind_param("si", $session_id, $row['id']);
             $update->execute();
 
+            $_SESSION['flash'] = ['Welcome back', 'You are now logged in as ' . $row['name'] . '.'];
             header("Location: index.php");
             exit();
         }
     }
 
-    echo "<script>alert('Invalid email or password!'); window.location.href='index.php';</script>";
+    $_SESSION['flash'] = ["Couldn't log in", 'Check your email and password, then try again.'];
+    header("Location: index.php");
     exit();
 }
 ?>
