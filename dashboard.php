@@ -4,6 +4,7 @@ header("Cache-Control: no-cache, no-store, must-revalidate");
 header("Pragma: no-cache");
 header("Expires: 0");
 include "config.php";
+require_once __DIR__ . '/cloud.php';
 
 if (!isset($_SESSION['user'])) {
     header("Location: index.php");
@@ -632,10 +633,10 @@ ksort($folders, SORT_NATURAL | SORT_FLAG_CASE);
             <article class="post-card" data-folder="<?= htmlspecialchars($row['folder'] ?? '') ?>" onclick="openPostModal(<?= (int)$row['id'] ?>)">
               <div class="post-thumb">
                 <?php if (isVideo($row['file_name'])): ?>
-                  <video src="uploads/<?= htmlspecialchars($row['file_name']) ?>" muted preload="metadata"></video>
+                  <video src="<?= htmlspecialchars(media_url($row['file_name'])) ?>" muted preload="metadata"></video>
                   <span class="badge-video"><i class="fas fa-play"></i> Video</span>
                 <?php else: ?>
-                  <img src="uploads/<?= htmlspecialchars($row['file_name']) ?>"
+                  <img src="<?= htmlspecialchars(media_url($row['file_name'])) ?>"
                        alt="<?= htmlspecialchars($row['title']) ?>"
                        onerror="this.src='https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=60'">
                 <?php endif; ?>
@@ -979,7 +980,7 @@ function openPostModal(id) {
   const media = document.getElementById('post-modal-media');
   media.innerHTML = '';
   const isVid = /\.(mp4|webm)$/i.test(p.file_name);
-  const src = 'uploads/' + p.file_name;
+  const src = /^https?:/i.test(p.file_name) ? p.file_name : 'uploads/' + p.file_name;
   const el = document.createElement(isVid ? 'video' : 'img');
   el.src = src;
   if (isVid) { el.controls = true; el.autoplay = true; el.muted = true; el.loop = true; }

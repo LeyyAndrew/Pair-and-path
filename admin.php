@@ -4,6 +4,7 @@ header("Cache-Control: no-cache, no-store, must-revalidate");
 header("Pragma: no-cache");
 header("Expires: 0");
 include "config.php";
+require_once __DIR__ . '/cloud.php';
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     header("Location: index.php");
@@ -669,14 +670,14 @@ $admin = $stmt->get_result()->fetch_assoc();
           <td style="width:70px;padding:8px 14px">
             <?php if ($isVid): ?>
               <video class="thumb-video"
-                     src="uploads/<?= htmlspecialchars($fn) ?>"
-                     onclick="openLightbox('video','uploads/<?= htmlspecialchars($fn) ?>')">
+                     src="<?= htmlspecialchars(media_url($fn)) ?>"
+                     onclick="openLightbox('video','<?= htmlspecialchars(media_url($fn)) ?>')">
               </video>
             <?php elseif (in_array($ext, ['jpg','jpeg','png','gif','webp'])): ?>
               <img class="post-thumb"
-                   src="uploads/<?= htmlspecialchars($fn) ?>"
+                   src="<?= htmlspecialchars(media_url($fn)) ?>"
                    alt="<?= htmlspecialchars($fn) ?>"
-                   onclick="openLightbox('img','uploads/<?= htmlspecialchars($fn) ?>')">
+                   onclick="openLightbox('img','<?= htmlspecialchars(media_url($fn)) ?>')">
             <?php else: ?>
               <div class="thumb-placeholder">📄</div>
             <?php endif; ?>

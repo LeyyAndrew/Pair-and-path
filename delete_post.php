@@ -1,6 +1,7 @@
 <?php
 session_start();
 include "config.php";
+require_once __DIR__ . '/cloud.php';
 
 // must be logged in
 if (!isset($_SESSION['user'])) {
@@ -32,9 +33,13 @@ if (!$isAdmin && $data['uploaded_by'] !== $_SESSION['user']) {
 }
 
 // delete file
-$filePath = "uploads/" . basename($data['file_name']);
-if (file_exists($filePath)) {
-    unlink($filePath);
+if (preg_match('#^https?://#i', $data['file_name'])) {
+    cloud_delete($data['file_name']);          // file lives on Cloudinary
+} else {
+    $filePath = "uploads/" . basename($data['file_name']);
+    if (file_exists($filePath)) {
+        unlink($filePath);
+    }
 }
 
 // delete DB record

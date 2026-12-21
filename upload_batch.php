@@ -3,6 +3,7 @@
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 include "config.php";
+require_once __DIR__ . '/cloud.php';
 
 function out($ok, $msg, $code = 200) {
     http_response_code($code);
@@ -70,16 +71,16 @@ if ($col && $col->num_rows === 0) {
     $conn->query("ALTER TABLE uploads ADD COLUMN folder VARCHAR(80) NOT NULL DEFAULT ''");
 }
 
-// Save the file
-$dir = __DIR__ . '/uploads/';
-if (!is_dir($dir) && !mkdir($dir, 0755, true)) out(false, 'Could not create uploads folder.', 500);
-$name = bin2hex(random_bytes(8)) . '.' . $ext;
-if (!move_uploaded_file($f['tmp_name'], $dir . $name)) out(false, 'Could not save the file.', 500);
+// Send the file to Cloudinary (survives Render redeploys)
+list($cloudOk, $cloudRes) = cloud_upload($f['tmp_name'], $f['name']);
+if (!$cloudOk) out(false, $cloudRes, 502);
+$name = $cloudRes;
+ensure_file_name_len($conn);
 
 $user = $_SESSION['user'];
 $stmt = $conn->prepare("INSERT INTO uploads (title, description, category, file_name, file_type, uploaded_by, folder) VALUES (?, ?, ?, ?, ?, ?, ?)");
-if (!$stmt) { @unlink($dir . $name); out(false, 'Database error.', 500); }
+if (!$stmt) { cloud_delete($name); out(false, 'Database error.', 500); }
 $stmt->bind_param("sssssss", $title, $desc, $category, $name, $ext, $user, $folder);
-if (!$stmt->execute()) { @unlink($dir . $name); out(false, 'Database error.', 500); }
+if (!$stmt->execute()) { cloud_delete($name); out(false, 'Database error.', 500); }
 
 out(true, 'Uploaded');

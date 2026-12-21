@@ -1,6 +1,7 @@
 <?php
 session_start();
 include "config.php";
+require_once __DIR__ . '/cloud.php';
 
 // must be logged in
 if (!isset($_SESSION['user'])) {
@@ -43,7 +44,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $fileName = time() . "_" . $safeName;
     $folder   = "uploads/" . $fileName;
 
-    if (move_uploaded_file($tempName, $folder)) {
+    ensure_file_name_len($conn);
+    list($cloudOk, $cloudRes) = cloud_upload($tempName, $origName);
+
+    if ($cloudOk) {
+        $fileName = $cloudRes;   // full Cloudinary link
 
         $stmt = $conn->prepare("INSERT INTO uploads (title, description, category, file_name, file_type, uploaded_by) VALUES (?, ?, ?, ?, ?, ?)");
         $stmt->bind_param("ssssss", $title, $description, $category, $fileName, $ext, $_SESSION['user']);
@@ -53,7 +58,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         exit();
 
     } else {
-        echo "Upload failed!";
+        echo "Upload failed: " . htmlspecialchars($cloudRes);
     }
 }
 ?>

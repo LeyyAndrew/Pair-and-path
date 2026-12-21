@@ -544,6 +544,7 @@
 
 <?php
 include "config.php";
+require_once __DIR__ . '/cloud.php';
 $featured = $conn->query("SELECT * FROM uploads WHERE featured = 1 LIMIT 1");
 $data = $featured ? $featured->fetch_assoc() : null;
 ?>
@@ -551,7 +552,7 @@ $data = $featured ? $featured->fetch_assoc() : null;
 <?php if ($data): ?>
     <article class="featured-post reveal">
       <div class="featured-img">
-        <img src="uploads/<?= htmlspecialchars($data['file_name']) ?>"
+        <img src="<?= htmlspecialchars(media_url($data['file_name'])) ?>"
              alt="<?= htmlspecialchars($data['title']) ?>"
              onerror="this.src='https://via.placeholder.com/1200x600?text=No+Image';">
       </div>
@@ -596,7 +597,7 @@ ksort($folders, SORT_NATURAL | SORT_FLAG_CASE);
         <?php foreach ($folders as $fname => $f): ?>
         <button type="button" class="tl-folder" data-folder="<?= htmlspecialchars($fname) ?>">
           <?php if ($f['cover'] !== ''): ?>
-            <img src="uploads/<?= htmlspecialchars($f['cover']) ?>" alt="" loading="lazy" onerror="this.remove()">
+            <img src="<?= htmlspecialchars(media_url($f['cover'])) ?>" alt="" loading="lazy" onerror="this.remove()">
           <?php endif; ?>
           <span class="tl-folder-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
           <span class="tl-folder-txt"><span class="tl-folder-name"><?= htmlspecialchars($fname) ?></span><span class="tl-folder-count"><?= (int)$f['count'] ?> <?= $f['count'] === 1 ? 'item' : 'items' ?></span></span>
@@ -618,10 +619,10 @@ if (!empty($rows)):
         <div class="blog-card-img">
           <?php if (in_array($ext, ['mp4', 'webm'])): ?>
             <video controls>
-              <source src="uploads/<?= $safeFile ?>" type="video/<?= $ext ?>">
+              <source src="<?= htmlspecialchars(media_url($file)) ?>" type="video/<?= $ext ?>">
             </video>
           <?php else: ?>
-            <img src="uploads/<?= $safeFile ?>"
+            <img src="<?= htmlspecialchars(media_url($file)) ?>"
                  alt="<?= htmlspecialchars($row['title']) ?>"
                  loading="lazy"
                  onerror="this.src='https://via.placeholder.com/600x400?text=No+Image';">

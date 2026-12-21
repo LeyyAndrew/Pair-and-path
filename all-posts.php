@@ -1,6 +1,7 @@
 <?php
 session_start();
 include "config.php";
+require_once __DIR__ . '/cloud.php';
 
 // Categories used for the filter chips (must match the upload forms)
 $categories = ["Leonabelle's Pic", "Lei's Pic", "Us"];
@@ -82,7 +83,7 @@ $h = fn($s) => htmlspecialchars((string)$s);
 <!-- Hero -->
 <section class="hero" id="hero">
   <?php foreach ($slides as $i => $s): ?>
-    <div class="slide <?= $i === 0 ? 'on' : '' ?>" style="background-image:url('uploads/<?= $h($s['file_name']) ?>')" data-title="<?= $h($s['title']) ?>" data-href="post.php?id=<?= (int)$s['id'] ?>"></div>
+    <div class="slide <?= $i === 0 ? 'on' : '' ?>" style="background-image:url('<?= $h(media_url($s['file_name'])) ?>')" data-title="<?= $h($s['title']) ?>" data-href="post.php?id=<?= (int)$s['id'] ?>"></div>
   <?php endforeach; ?>
   <div class="hero-overlay"></div>
 
@@ -144,9 +145,9 @@ $h = fn($s) => htmlspecialchars((string)$s);
     <a class="card" href="post.php?id=<?= (int)$row['id'] ?>" data-open>
       <div class="card-img">
         <?php if (is_video($row['file_name'])): ?>
-          <video src="uploads/<?= $h($row['file_name']) ?>" muted loop playsinline preload="metadata"></video>
+          <video src="<?= $h(media_url($row['file_name'])) ?>" muted loop playsinline preload="metadata"></video>
         <?php else: ?>
-          <img src="uploads/<?= $h($row['file_name']) ?>" alt="<?= $h($row['title']) ?>" loading="lazy">
+          <img src="<?= $h(media_url($row['file_name'])) ?>" alt="<?= $h($row['title']) ?>" loading="lazy">
         <?php endif; ?>
         <span class="save" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6a5.4 5.4 0 0 1 9.3 6C19 16.4 12 21 12 21Z"/></svg>
@@ -195,9 +196,9 @@ $h = fn($s) => htmlspecialchars((string)$s);
        data-cat="<?= $h($row['category'] ?? '') ?>">
       <div class="tile-img">
         <?php if (is_video($row['file_name'])): ?>
-          <video src="uploads/<?= $h($row['file_name']) ?>" muted loop playsinline preload="metadata"></video>
+          <video src="<?= $h(media_url($row['file_name'])) ?>" muted loop playsinline preload="metadata"></video>
         <?php else: ?>
-          <img src="uploads/<?= $h($row['file_name']) ?>" alt="<?= $h($row['title']) ?>" loading="lazy">
+          <img src="<?= $h(media_url($row['file_name'])) ?>" alt="<?= $h($row['title']) ?>" loading="lazy">
         <?php endif; ?>
         <?php if ($row['featured'] == 1): ?>
           <span class="tag">Our pick</span>

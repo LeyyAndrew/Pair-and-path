@@ -1,6 +1,7 @@
 <?php
 session_start();
 include "config.php";
+require_once __DIR__ . '/cloud.php';
 
 // admin only
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
@@ -46,7 +47,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $newName  = time() . "_" . $safeName;
     $folder   = "uploads/" . $newName;
 
-    if (move_uploaded_file($tempName, $folder)) {
+    ensure_file_name_len($conn);
+    list($cloudOk, $cloudRes) = cloud_upload($tempName, $fileName);
+
+    if ($cloudOk) {
+        $newName = $cloudRes;   // full Cloudinary link
 
         $stmt = $conn->prepare("INSERT INTO uploads (title, description, category, file_name, file_type, uploaded_by) VALUES (?, ?, ?, ?, ?, ?)");
         $stmt->bind_param("ssssss", $title, $description, $category, $newName, $ext, $_SESSION['user']);
@@ -56,7 +61,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         exit();
 
     } else {
-        echo "Upload failed!";
+        echo "Upload failed: " . htmlspecialchars($cloudRes);
     }
 }
 ?>

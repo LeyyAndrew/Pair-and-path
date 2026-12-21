@@ -4,6 +4,7 @@ header("Cache-Control: no-cache, no-store, must-revalidate");
 header("Pragma: no-cache");
 header("Expires: 0");
 include "config.php";
+require_once __DIR__ . '/cloud.php';
 
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
@@ -94,7 +95,7 @@ if (isset($_SESSION['user'])) {
     :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
     /* Backdrop (hidden when inside the overlay iframe) */
-    .page-bg { position: fixed; inset: 0; background: url('uploads/<?= htmlspecialchars($file) ?>') center/cover no-repeat; filter: blur(40px) brightness(0.3) saturate(0.7); transform: scale(1.15); z-index: 0; }
+    .page-bg { position: fixed; inset: 0; background: url('<?= htmlspecialchars(media_url($file)) ?>') center/cover no-repeat; filter: blur(40px) brightness(0.3) saturate(0.7); transform: scale(1.15); z-index: 0; }
     .page-scrim { position: fixed; inset: 0; background: rgba(10,24,20,.6); z-index: 1; cursor: pointer; }
 
     .btn-close { position: fixed; top: .85rem; right: 1rem; z-index: 100; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25); backdrop-filter: blur(10px); color: #fff; font-size: 15px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .2s var(--ease); }
@@ -309,10 +310,10 @@ if (isset($_SESSION['user'])) {
   <div class="panel-media" id="media-panel" ondblclick="doubleTapLike()">
     <?php if ($isVideo): ?>
       <video autoplay muted loop playsinline>
-        <source src="uploads/<?= htmlspecialchars($file) ?>" type="video/<?= $ext ?>">
+        <source src="<?= htmlspecialchars(media_url($file)) ?>" type="video/<?= $ext ?>">
       </video>
     <?php else: ?>
-      <img src="uploads/<?= htmlspecialchars($file) ?>"
+      <img src="<?= htmlspecialchars(media_url($file)) ?>"
            alt="<?= htmlspecialchars($post['title']) ?>"
            onerror="this.src='https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1400&q=80'">
     <?php endif; ?>
