@@ -454,6 +454,9 @@ ksort($folders, SORT_NATURAL | SORT_FLAG_CASE);
     .q-item.error { border-color: #f0c5c1; background: #fdf4f3; } .q-item.error .q-state { color: var(--danger); }
     .q-rm { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--mist); color: var(--muted); cursor: pointer; }
     .q-rm:hover { background: #e9efe8; color: var(--forest); }
+    .shrink-opt { display: flex; align-items: flex-start; gap: .6rem; font-size: .88rem; font-weight: 600; cursor: pointer; line-height: 1.4; }
+    .shrink-opt input { width: 18px; height: 18px; margin-top: .1rem; accent-color: var(--moss); flex: none; }
+    .shrink-opt small { display: block; font-weight: 400; color: var(--muted); font-size: .78rem; }
     .batch-sum { font-size: .85rem; color: var(--muted); }
     .batch-btns { display: flex; gap: .6rem; }
     @media (max-width: 700px) {
@@ -702,6 +705,9 @@ ksort($folders, SORT_NATURAL | SORT_FLAG_CASE);
               <label for="desc-input">Caption</label>
               <textarea class="textarea" name="description" id="desc-input" placeholder="Tell us about the place, the trail, the moment…" maxlength="500"></textarea>
             </div>
+            <div class="field">
+              <label class="shrink-opt"><input type="checkbox" id="single-shrink" checked><span>Resize photo for faster upload<small>Shrunk to 2000 px on the long edge before sending. Videos and GIFs are never changed.</small></span></label>
+            </div>
             <div class="form-foot">
               <span class="char-hint" id="char-count">0 / 500</span>
               <button type="submit" class="btn btn-primary" id="share-btn">Publish</button>
@@ -745,6 +751,10 @@ ksort($folders, SORT_NATURAL | SORT_FLAG_CASE);
           </div>
 
           <ul class="queue" id="batch-queue"></ul>
+
+          <div class="field">
+            <label class="shrink-opt"><input type="checkbox" id="batch-shrink" checked><span>Resize photos for faster upload<small>Photos are shrunk to 2000 px on the long edge before sending. Videos and GIFs are never changed.</small></span></label>
+          </div>
 
           <div class="form-foot">
             <span class="batch-sum" id="batch-sum">No files selected</span>
@@ -1048,6 +1058,48 @@ function doDelete() {
   window.location.href = 'delete_post.php?id=' + currentPostId;
 }
 
+// ── SHRINK PHOTOS BEFORE UPLOAD ──
+const SHRINK_MAX = 2000;
+async function shrinkImage(file) {
+  try {
+    if (!/\.(jpe?g|jfif|png|webp)$/i.test(file.name)) return file;           // gif / video: leave alone
+    const keepAlpha = /\.(png|webp)$/i.test(file.name);
+    let bmp;
+    if (window.createImageBitmap) bmp = await createImageBitmap(file);
+    else bmp = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
+    const w0 = bmp.width, h0 = bmp.height;
+    const scale = Math.min(1, SHRINK_MAX / Math.max(w0, h0));
+    if (scale === 1 && file.size < 1.2 * 1048576) { if (bmp.close) bmp.close(); return file; }   // already small
+    const w = Math.round(w0 * scale), h = Math.round(h0 * scale);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    if (!keepAlpha) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
+    ctx.drawImage(bmp, 0, 0, w, h);
+    if (bmp.close) bmp.close();
+    const type = keepAlpha ? 'image/webp' : 'image/jpeg';
+    const blob = await new Promise(r => c.toBlob(r, type, keepAlpha ? 0.9 : 0.82));
+    if (!blob || blob.type !== type || blob.size >= file.size) return file;    // browser can't encode, or no saving
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + (keepAlpha ? '.webp' : '.jpg'), { type, lastModified: Date.now() });
+  } catch (e) { return file; }
+}
+
+// Single story form: shrink, then submit
+(function () {
+  const form = document.getElementById('post-form'), input = document.getElementById('media-input');
+  form.addEventListener('submit', async e => {
+    const chk = document.getElementById('single-shrink'), f = input.files[0];
+    if (!chk || !chk.checked || !f || form.dataset.shrunk) return;
+    e.preventDefault();
+    const btn = document.getElementById('share-btn');
+    btn.disabled = true; btn.textContent = 'Optimizing…';
+    const small = await shrinkImage(f);
+    if (small !== f) { const dt = new DataTransfer(); dt.items.add(small); input.files = dt.files; }
+    btn.textContent = 'Publishing…';
+    form.dataset.shrunk = '1';
+    form.submit();
+  });
+})();
+
 // ── FOLDER FILTER ──
 let activeFolder = '';
 function filterFolder(btn) {
@@ -1151,10 +1203,10 @@ function setUploadMode(m) {
     if (!it.el) return;
     it.el.className = 'q-item ' + it.state;
     const alb = albumOf(it);
-    it.metaEl.textContent = it.state === 'error' ? it.msg : fmt(it.file.size) + (alb ? ' · ' + alb : '');
+    it.metaEl.textContent = it.state === 'error' ? it.msg : (it.note || fmt(it.file.size)) + (alb ? ' · ' + alb : '');
     it.barEl.style.width = it.state === 'done' ? '100%' : it.pct + '%';
     it.rmEl.style.display = (it.state === 'wait' || it.state === 'error') && !busy ? '' : 'none';
-    it.stEl.innerHTML = it.state === 'up' ? it.pct + '%' : it.state === 'done' ? '<i class="fas fa-check"></i> Done' : it.state === 'error' ? '<i class="fas fa-triangle-exclamation"></i> Failed' : 'Waiting';
+    it.stEl.innerHTML = it.state === 'up' ? (it.opt ? 'Optimizing…' : it.pct + '%') : it.state === 'done' ? '<i class="fas fa-check"></i> Done' : it.state === 'error' ? '<i class="fas fa-triangle-exclamation"></i> Failed' : 'Waiting';
   }
 
   function refresh() {
@@ -1177,10 +1229,18 @@ function setUploadMode(m) {
   clr.onclick = () => { queue.forEach(q => q.url && URL.revokeObjectURL(q.url)); queue = []; render(); };
   folderIn.addEventListener('input', () => queue.forEach(paint));
 
-  function sendOne(it) {
+  async function sendOne(it) {
+    let file = it.file; it.note = '';
+    const shrinkChk = $('batch-shrink');
+    if (shrinkChk && shrinkChk.checked) {
+      it.state = 'up'; it.pct = 0; it.opt = true; paint(it);
+      file = await shrinkImage(it.file);
+      if (file !== it.file) it.note = fmt(it.file.size) + ' → ' + fmt(file.size);
+      it.opt = false;
+    }
     return new Promise(resolve => {
       const fd = new FormData();
-      fd.append('csrf', CSRF); fd.append('file', it.file);
+      fd.append('csrf', CSRF); fd.append('file', file);
       fd.append('title', titleOf(it.file.name)); fd.append('category', catIn.value);
       fd.append('description', descIn.value); fd.append('folder', albumOf(it));
       const x = new XMLHttpRequest(); x.open('POST', 'upload_batch.php');
